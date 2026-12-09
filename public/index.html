@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClickUp Bağımlılık Takipçisi — PO Paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem('clickup_dep_tracker_theme');
+      var theme = saved || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title-row">
+              <h1>ClickUp Bağımlılık Takipçisi</h1>
+              <span class="badge badge-readonly" title="Uygulama ClickUp üzerinde hiçbir değişiklik yapmaz, sadece okuma yapar.">Salt Okunur</span>
+              <span id="demoBadge" class="badge badge-demo hidden">Demo Modu</span>
+            </div>
+            <p class="brand-subtitle">İterasyon içi task bağımlılıkları, blokerler ve etki zinciri</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="selector-group">
+          <label for="teamSelect">Workspace</label>
+          <select id="teamSelect" disabled>
+            <option value="">Seçiniz...</option>
+          </select>
+        </div>
+        <div class="selector-group">
+          <label for="spaceSelect">Space</label>
+          <select id="spaceSelect" disabled>
+            <option value="">Seçiniz...</option>
+          </select>
+        </div>
+        <div class="selector-group selector-wide">
+          <label for="listSelect">İterasyon / List</label>
+          <select id="listSelect" disabled>
+            <option value="">Seçiniz...</option>
+          </select>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="refreshBtn" class="btn btn-primary" disabled title="ClickUp'tan güncel verileri çek">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+            </svg>
+            Yenile
+          </button>
+
+          <label class="auto-refresh-toggle" title="Her 60 saniyede bir otomatik güncelle">
+            <input type="checkbox" id="autoRefreshCheckbox" />
+            <span>Oto (60sn)</span>
+          </label>
+
+          <button id="tokenSettingsBtn" class="btn btn-secondary" title="ClickUp API Token Ayarları">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15.75 5.25a3 3 0 0 1 3 3m3 0a6 6 0 0 1-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1 1 21.75 8.25Z" />
+            </svg>
+            Bağlantı
+          </button>
+
+          <button id="themeToggleBtn" class="icon-btn theme-toggle-btn" title="Tema Değiştir (Açık / Koyu)" aria-label="Tema Değiştir">
+            <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+            </svg>
+            <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error / Status Banner -->
+    <div id="statusBanner" class="status-banner hidden" role="alert"></div>
+
+    <!-- KPI Strip -->
+    <section class="kpi-strip" aria-label="İterasyon Özeti">
+      <button class="kpi-card" data-kpi-filter="all">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+          </svg>
+          Toplam Task
+        </span>
+        <strong id="kpiTotal" class="kpi-value">0</strong>
+        <span id="kpiLastUpdated" class="kpi-meta">Veri bekleniyor</span>
+      </button>
+      <button class="kpi-card" data-kpi-filter="withDeps">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+          </svg>
+          Bağımlılığı Olan
+        </span>
+        <strong id="kpiWithDeps" class="kpi-value">0</strong>
+        <span id="kpiEdgeCount" class="kpi-meta">0 bağlantı</span>
+      </button>
+      <button class="kpi-card kpi-danger" data-kpi-filter="blocked">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          Aktif Bloklanan
+        </span>
+        <strong id="kpiBlocked" class="kpi-value">0</strong>
+        <span class="kpi-meta">Önkoşulu bitmemiş</span>
+      </button>
+      <button class="kpi-card kpi-warning" data-kpi-filter="blockers">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z" />
+          </svg>
+          Kritik Blokerler
+        </span>
+        <strong id="kpiBlockers" class="kpi-value">0</strong>
+        <span class="kpi-meta">Diğer taskları bekletiyor</span>
+      </button>
+      <button class="kpi-card kpi-success" data-kpi-filter="resolved">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+          </svg>
+          Çözülen Bağımlılık
+        </span>
+        <strong id="kpiResolved" class="kpi-value">0</strong>
+        <span class="kpi-meta">Önkoşulu tamamlandı</span>
+      </button>
+      <button id="kpiCycleCard" class="kpi-card kpi-cycle hidden" data-kpi-filter="cycles">
+        <span class="kpi-label">
+          <svg class="kpi-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+          </svg>
+          Döngüsel Bağımlılık!
+        </span>
+        <strong id="kpiCycles" class="kpi-value">0</strong>
+        <span class="kpi-meta">Acil kontrol gerekli</span>
+      </button>
+    </section>
+
+    <!-- Toolbar: View Tabs & Filters -->
+    <section class="toolbar">
+      <div class="view-tabs" role="tablist">
+        <button id="tabGraph" class="tab-btn active" role="tab" aria-selected="true" data-view="graph">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6c.621 0 1.125.504 1.125 1.125v3.75c0 .621-.504 1.125-1.125 1.125h-6a1.125 1.125 0 0 1-1.125-1.125v-3.75ZM14.25 8.625c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v8.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 0 1-1.125-1.125v-8.25ZM3.75 16.125c0-.621.504-1.125 1.125-1.125h5.25c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-5.25a1.125 1.125 0 0 1-1.125-1.125v-2.25Z" />
+          </svg>
+          Bağımlılık Haritası
+        </button>
+        <button id="tabTable" class="tab-btn" role="tab" aria-selected="false" data-view="table">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.375 19.5h17.25m-17.25 0a1.125 1.125 0 0 1-1.125-1.125M3.375 19.5h7.5c.621 0 1.125-.504 1.125-1.125m-9.75 0V5.625m0 12.75v-1.5c0-.621.504-1.125 1.125-1.125m18.375 2.625V5.625m0 12.75c0 .621-.504 1.125-1.125 1.125m1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125m0 3.75h-7.5A1.125 1.125 0 0 1 12 18.375m9.75-12.75c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125m19.5 0v1.5c0 .621-.504 1.125-1.125 1.125M2.25 5.625v1.5c0 .621.504 1.125 1.125 1.125m0 0h17.25m-17.25 0h7.5c.621 0 1.125.504 1.125 1.125M3.375 8.25c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125m17.25-3.75h-7.5c-.621 0-1.125.504-1.125 1.125m8.625-1.125c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125M12 10.875v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 10.875c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125M13.125 12h7.5m-7.5 0c-.621 0-1.125.504-1.125 1.125M20.625 12c.621 0 1.125.504 1.125 1.125v1.5c0 .621-.504 1.125-1.125 1.125m-17.25 0h7.5M12 14.625v-1.5m0 1.5c0 .621-.504 1.125-1.125 1.125M12 14.625c0 .621.504 1.125 1.125 1.125m-2.25 0c.621 0 1.125.504 1.125 1.125m0 1.5v-1.5m0 0c0-.621.504-1.125 1.125-1.125m0 0h7.5" />
+          </svg>
+          Bloker Tablosu
+        </button>
+      </div>
+
+      <div class="filters-row">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+          </svg>
+          <input type="text" id="searchInput" placeholder="Task adı veya ID ara..." />
+        </div>
+
+        <select id="statusFilter" class="filter-select">
+          <option value="all">Tüm Durumlar</option>
+        </select>
+
+        <select id="assigneeFilter" class="filter-select">
+          <option value="all">Tüm Sorumlular</option>
+        </select>
+
+        <div class="chip-group">
+          <label class="filter-chip">
+            <input type="checkbox" id="onlyDepsCheckbox" checked />
+            <span>Sadece Bağımlılıklar</span>
+          </label>
+          <label class="filter-chip">
+            <input type="checkbox" id="onlyActiveBlockedCheckbox" />
+            <span>Sadece Aktif Bloker/Bloklanan</span>
+          </label>
+          <label class="filter-chip">
+            <input type="checkbox" id="hideCompletedCheckbox" />
+            <span>Tamamlananları Gizle</span>
+          </label>
+          <label class="filter-chip chip-accent">
+            <input type="checkbox" id="criticalPathCheckbox" />
+            <span>Kritik Yolu Vurgula</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Area -->
+    <main class="workspace">
+      <!-- Graph View -->
+      <section id="graphView" class="view-panel active">
+        <div class="graph-canvas-wrapper" id="graphWrapper">
+          <svg id="graphSvg" class="graph-svg">
+            <defs>
+              <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+              </marker>
+              <marker id="arrow-resolved" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+              </marker>
+              <marker id="arrow-critical" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4f46e5" />
+              </marker>
+              <marker id="arrow-cycle" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#9333ea" />
+              </marker>
+            </defs>
+            <g id="graphViewport">
+              <g id="graphEdges"></g>
+              <g id="graphNodes"></g>
+            </g>
+          </svg>
+
+          <!-- Empty State -->
+          <div id="graphEmptyState" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+              </svg>
+            </div>
+            <h2 id="emptyStateTitle">İterasyon Seçin veya Bağlantı Kurun</h2>
+            <p id="emptyStateDesc">
+              ClickUp Personal API Token'ınızı bağlayıp bir iterasyon (List) seçtiğinizde, görevler arasındaki tüm bağımlılıklar burada görsel olarak listelenir.
+            </p>
+            <div class="empty-actions">
+              <button id="emptyConnectBtn" class="btn btn-primary">ClickUp'a Bağlan</button>
+              <button id="emptyDemoBtn" class="btn btn-secondary">Örnek İterasyon ile Gör</button>
+            </div>
+          </div>
+
+          <!-- Graph Floating Controls -->
+          <div class="graph-controls">
+            <button id="zoomInBtn" class="icon-btn" title="Yakınlaştır" aria-label="Yakınlaştır">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+            </button>
+            <button id="zoomOutBtn" class="icon-btn" title="Uzaklaştır" aria-label="Uzaklaştır">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <button id="fitBtn" class="icon-btn" title="Ekrana Sığdır" aria-label="Ekrana Sığdır">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+              </svg>
+            </button>
+            <button id="resetLayoutBtn" class="icon-btn" title="Yerleşimi Sıfırla" aria-label="Yerleşimi Sıfırla">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Legend -->
+          <div class="graph-legend">
+            <span class="legend-item"><span class="legend-line line-active"></span> Aktif Bloker (Önkoşul açık)</span>
+            <span class="legend-item"><span class="legend-line line-resolved"></span> Çözüldü (Önkoşul bitti)</span>
+            <span class="legend-item"><span class="legend-line line-critical"></span> Kritik Yol</span>
+            <span class="legend-item"><span class="legend-dot dot-ext"></span> İterasyon Dışı Task</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Table View -->
+      <section id="tableView" class="view-panel">
+        <div class="table-container">
+          <table class="dep-table">
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Durum</th>
+                <th>Sorumlu</th>
+                <th>Beklediği Tasklar (Önkoşullar)</th>
+                <th>Blokladığı Tasklar</th>
+                <th>Zincir Etkisi</th>
+                <th>ClickUp</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+          <div id="tableEmptyState" class="table-empty hidden">
+            Seçili filtrelere uyan task bulunamadı.
+          </div>
+        </div>
+      </section>
+
+      <!-- Slide-over Task Inspector Drawer -->
+      <aside id="inspectorDrawer" class="inspector hidden" aria-label="Task Detay Paneli">
+        <div class="inspector-header">
+          <div>
+            <span id="inspectorId" class="inspector-id">#ID</span>
+            <span id="inspectorExternalBadge" class="badge badge-ext hidden">İterasyon Dışı</span>
+          </div>
+          <button id="closeInspectorBtn" class="icon-btn" title="Kapat" aria-label="Kapat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 18 18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+        <div class="inspector-body" id="inspectorBody"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Connection / Token Modal -->
+  <div id="tokenModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tokenModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="tokenModalTitle">ClickUp Canlı Bağlantı</h2>
+        <button id="closeModalBtn" class="icon-btn" title="Kapat" aria-label="Kapat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 18 18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Bu uygulama <strong>tamamen salt okunurdur (read-only)</strong>. ClickUp görevlerinizde hiçbir değişiklik yapmaz; sadece yerel sunucu üzerinden güncel bağımlılıkları okur.
+        </p>
+
+        <label for="tokenInput" class="input-label">ClickUp Personal API Token</label>
+        <input
+          type="password"
+          id="tokenInput"
+          class="text-input"
+          placeholder="pk_12345678_XXXXXXXXXXXXXXXXXXXXXXXX"
+          autocomplete="off"
+        />
+        <p class="input-hint">
+          Token sadece bu tarayıcının yerel depolamasında (<code>localStorage</code>) saklanır.
+        </p>
+
+        <div class="help-box">
+          <strong>API Token nasıl alınır?</strong>
+          <ol>
+            <li>ClickUp'ta sol alttaki/sağ üstteki profil fotoğrafınıza tıklayın → <strong>Settings</strong>.</li>
+            <li>Sol menüden <strong>ClickUp API</strong> (veya eski arayüzde <strong>Apps</strong>) bölümüne girin.</li>
+            <li><strong>API Token</strong> kısmındaki <code>pk_...</code> ile başlayan anahtarı kopyalayıp yukarıya yapıştırın.</li>
+          </ol>
+        </div>
+
+        <div id="modalError" class="modal-error hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="clearTokenBtn" class="btn btn-ghost">Token'ı Temizle</button>
+        <div class="modal-footer-right">
+          <button id="loadDemoBtn" class="btn btn-secondary">Demo Verisiyle Aç</button>
+          <button id="saveTokenBtn" class="btn btn-primary">Bağlan ve Listele</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/demo-data.js"></script>
+  <script src="/graph.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
